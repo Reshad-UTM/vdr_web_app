@@ -10,7 +10,9 @@ from openpyxl.styles import Protection
 from openpyxl.workbook.protection import WorkbookProtection
 from werkzeug.utils import secure_filename
 from openpyxl.drawing.image import Image as XLImage
-
+from openpyxl.comments import Comment
+import win32com.client as win32
+import pythoncom
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "vdr_data.db"
 TEMPLATE_DIR = BASE_DIR / "excel_templates"
@@ -146,42 +148,27 @@ def add_vessel_info_to_gds_meta(wb, vessel):
 
     # Fill original GDS Meta template cells only
     ws["C3"] = vessel["client_id"]
-
     ws["C7"] = vessel["vessel_imo"]
     ws["C8"] = vessel["vessel_mmsi"]
     ws["C9"] = vessel["vessel_name"]
-    ws["C10"] = vessel["date_of_hire"]
+
+    hire_date = parse_hire_date(vessel["date_of_hire"])
+    ws["C10"] = hire_date
+    ws["C10"].number_format = "DD/MM/YYYY"
+
     ws["C11"] = vessel["client_name"]
     ws["C12"] = vessel["client_registration"]
 
-    # Add client logo to Client Logo section
-    clients = get_clients()
-    client = clients.get(vessel["client_key"])
-
-    if client and client.get("logo"):
-        logo_path = LOGO_DIR / client["logo"]
-
-        if logo_path.exists():
-            try:
-                img = XLImage(str(logo_path))
-                img.width = 220
-                img.height = 75
-
-                # Clear old text behind logo
-                for row in range(28, 31):
-                    for col in range(2, 8):
-                        ws.cell(row=row, column=col).value = ""
-
-                ws.add_image(img, "B29")
-
-            except Exception as e:
-                print("Logo insert failed:", e)
-
-    # Keep GDS Meta protected
+    # Lock all cells
     for row in ws.iter_rows():
         for cell in row:
             cell.protection = Protection(locked=True)
 
+    # Hide GDS Meta content rows only
+    for row_num in range(2, 200):
+        ws.row_dimensions[row_num].hidden = True
+
+    # Protect sheet so hidden rows cannot be unhidden without password
     ws.protection.sheet = True
     ws.protection.password = GDS_META_PASSWORD
     ws.protection.formatRows = False
@@ -226,6 +213,267 @@ def replace_client_name_in_workbook(wb, vessel):
                         updated = updated.replace(old, new_name)
 
                     cell.value = updated
+def parse_hire_date(date_text):
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y"):
+        try:
+            return datetime.strptime(date_text, fmt)
+        except ValueError:
+            pass
+    return date_text
+
+
+def add_client_logo_to_all_sheets(wb, vessel):
+    clients = get_clients()
+    client = clients.get(vessel["client_key"])
+
+    if not client or not client.get("logo"):
+        return
+
+    logo_path = LOGO_DIR / client["logo"]
+
+    if not logo_path.exists():
+        return
+
+    logo_positions = {
+        "VDR GUIDE": "L2",
+        "VDR": "N2",
+        "CORE-CREW": "B2",
+        "CONTRACTORS": "B2",
+        "FLEET MANAGEMENT": "L2",
+    }
+
+    for sheet_name, cell_ref in logo_positions.items():
+        if sheet_name in wb.sheetnames:
+            try:
+                img = XLImage(str(logo_path))
+                img.width = 120
+                img.height = 45
+                wb[sheet_name].add_image(img, cell_ref)
+            except Exception as e:
+                print(f"Logo insert failed on {sheet_name}:", e)
+
+def add_guide_annotations(wb):
+    if "VDR GUIDE" not in wb.sheetnames:
+        return
+
+    ws = wb["VDR GUIDE"]
+
+    try:
+        ws["AB100"] = " "
+        ws["AB100"].comment = Comment(
+            "Guide sheet annotation: blue cells are manual input or selectable fields; protected cells should not be edited.",
+            "GDS"
+        )
+
+        ws["AB101"] = " "
+        ws["AB101"].comment = Comment(
+            "Use this guide to understand the VDR workbook structure before filling vessel daily report data.",
+            "GDS"
+        )
+
+    except Exception as e:
+        print("Guide annotation failed:", e)
+def add_vdr_guide_callouts_excel_com(file_path, vessel):
+
+    pythoncom.CoInitialize()
+
+    excel = None
+    wb = None
+
+    try:
+
+        file_path = str(Path(file_path).resolve())
+
+        excel = win32.DispatchEx("Excel.Application")
+        excel.Visible = False
+        excel.DisplayAlerts = False
+
+        wb = excel.Workbooks.Open(
+            file_path,
+            UpdateLinks=0,
+            ReadOnly=False,
+            IgnoreReadOnlyRecommended=True
+        )
+
+        # =========================
+        # GDS META LOGO
+        # =========================
+
+        meta_ws = wb.Worksheets("GDS Meta")
+
+        try:
+            meta_ws.Unprotect(GDS_META_PASSWORD)
+        except:
+            pass
+
+        clients = get_clients()
+        client = clients.get(vessel["client_key"])
+
+        if client and client.get("logo"):
+
+            logo_path = LOGO_DIR / client["logo"]
+
+            if logo_path.exists():
+
+                # Unhide logo rows temporarily
+                for r in range(27, 34):
+                    meta_ws.Rows(r).Hidden = False
+
+                # Remove old logo
+                for i in range(meta_ws.Shapes.Count, 0, -1):
+
+                    shp = meta_ws.Shapes.Item(i)
+
+                    if shp.Name.startswith("GDS_META_LOGO"):
+                        shp.Delete()
+
+                # Add new logo
+                logo = meta_ws.Shapes.AddPicture(
+                    str(logo_path),
+                    False,
+                    True,
+                    meta_ws.Range("B29").Left,
+                    meta_ws.Range("B29").Top,
+                    220,
+                    75
+                )
+
+                logo.Name = "GDS_META_LOGO"
+                logo.Placement = 1
+
+                # Hide rows again
+                for r in range(2, 200):
+                    meta_ws.Rows(r).Hidden = True
+
+        # =========================
+        # VDR GUIDE CALLOUTS
+        # =========================
+
+        ws = wb.Worksheets("VDR GUIDE")
+
+        # Remove old generated annotations
+        for i in range(ws.Shapes.Count, 0, -1):
+
+            shape = ws.Shapes.Item(i)
+
+            try:
+                if shape.Name.startswith("GDS_NOTE_"):
+                    shape.Delete()
+            except:
+                pass
+
+        def add_note(name, text, left, top, width, height, arrow_x, arrow_y):
+
+            box = ws.Shapes.AddTextbox(
+                1,
+                left,
+                top,
+                width,
+                height
+            )
+
+            box.Name = name
+
+            box.TextFrame.Characters().Text = text
+
+            box.Fill.ForeColor.RGB = 0x6E8B8B
+            box.Line.ForeColor.RGB = 0xFFFFFF
+
+            box.TextFrame.Characters().Font.Color = 0xFFFFFF
+            box.TextFrame.Characters().Font.Bold = True
+            box.TextFrame.Characters().Font.Size = 8
+
+            arrow = ws.Shapes.AddLine(
+                left + width / 2,
+                top + height,
+                arrow_x,
+                arrow_y
+            )
+
+            arrow.Name = name + "_ARROW"
+
+            arrow.Line.ForeColor.RGB = 0x6E8B8B
+            arrow.Line.Weight = 2
+            arrow.Line.EndArrowheadStyle = 3
+
+        # DATE NOTE
+        add_note(
+            "GDS_NOTE_DATE",
+            "Can type in date if not available in drop down list",
+            80, 40, 180, 45,
+            70, 120
+        )
+
+        # TIME NOTE
+        add_note(
+            "GDS_NOTE_TIME",
+            "Time values must use 24hr format (HHMM) and use 4 digits only",
+            920, 60, 240, 55,
+            960, 150
+        )
+
+        # MOVEMENT NOTE
+        add_note(
+            "GDS_NOTE_MOVEMENT",
+            "Select Vessel Movement Category from Dropdown list",
+            1080, 180, 200, 45,
+            1200, 160
+        )
+
+        # NO COPY NOTE LEFT
+        add_note(
+            "GDS_NOTE_COPY1",
+            "DO NOT COPY/PASTE INTO THIS COLUMN",
+            930, 300, 150, 40,
+            980, 240
+        )
+
+        # NO COPY NOTE RIGHT
+        add_note(
+            "GDS_NOTE_COPY2",
+            "DO NOT COPY/PASTE INTO THIS COLUMN",
+            1380, 300, 150, 40,
+            1450, 240
+        )
+
+        # FLOWMETER NOTE
+        add_note(
+            "GDS_NOTE_FLOW",
+            "If there are no flow meter readings available, enter consumption in the @2400H column",
+            430, 500, 280, 60,
+            650, 560
+        )
+
+        # ROB NOTE
+        add_note(
+            "GDS_NOTE_ROB",
+            "Opening @0000H must match previous day Closing @2400H",
+            90, 690, 220, 50,
+            200, 760
+        )
+
+        # QUANTITY NOTE
+        add_note(
+            "GDS_NOTE_QTY",
+            "Quantity is automatically calculated",
+            250, 820, 180, 40,
+            330, 770
+        )
+
+        # Reprotect GDS Meta
+        meta_ws.Protect(GDS_META_PASSWORD)
+
+        wb.Save()
+
+    finally:
+
+        if wb:
+            wb.Close(SaveChanges=True)
+
+        if excel:
+            excel.Quit()
+
+        pythoncom.CoUninitialize()
 def create_excel_for_vessel(vessel):
     client = get_clients().get(vessel["client_key"])
     if not client:
@@ -256,11 +504,23 @@ def create_excel_for_vessel(vessel):
     wb._sheets = [wb[s] for s in REQUIRED_SHEETS]
     add_vessel_info_to_gds_meta(wb, vessel)
     replace_client_name_in_workbook(wb, vessel)
+    add_client_logo_to_all_sheets(wb, vessel)
+    add_guide_annotations(wb)
 
     
-
+# Only GDS Meta remains protected. All other sheets are fully open.
+    for ws in wb.worksheets:
+        if ws.title != "GDS Meta":
+            ws.protection.sheet = False
     # Save workbook
     wb.save(output_path)
+
+    try:
+        add_vdr_guide_callouts_excel_com(output_path, vessel)
+        print("[OK] VDR GUIDE callouts added")
+    except Exception as e:
+        print("[ERROR] VDR GUIDE callout generation failed:", e)
+
     return output_path
     
 @app.route("/")
