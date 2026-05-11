@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Edit Vessel</p>
+        <h1>Update Vessel Information</h1>
+        <p class="muted">Modify the saved vessel record below.</p>
+    </div>
+    <a class="btn secondary" href="{{ url_for('client_page', client_key=client_key) }}">Back</a>
+</section>
+
+<section class="card">
+    <form method="POST" class="vessel-form">
+        <div class="form-grid">
+            <label>
+                <span>Client ID</span>
+                <input type="text" name="client_id" value="{{ form['client_id'] }}" required>
+            </label>
+
+            <label>
+                <span>Vessel IMO</span>
+                <input type="text" name="vessel_imo" value="{{ form['vessel_imo'] }}" required>
+            </label>
+
+            <label>
+                <span>Vessel MMSI</span>
+                <input type="text" name="vessel_mmsi" value="{{ form['vessel_mmsi'] }}" required>
+            </label>
+
+            <label>
+                <span>Vessel Name</span>
+                <input type="text" name="vessel_name" value="{{ form['vessel_name'] }}" required>
+            </label>
+
+            <label>
+                <span>Date of Hire</span>
+                <input type="date" name="date_of_hire" value="{{ form['date_of_hire'] }}" required>
+            </label>
+
+            <label>
+                <span>Client Name</span>
+                <input type="text" name="client_name" value="{{ form['client_name'] }}" required>
+            </label>
+
+            <label>
+                <span>Client Registration</span>
+                <input type="text" name="client_registration" value="{{ form['client_registration'] }}" required>
+            </label>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn primary" type="submit">Update Vessel</button>
+            <a class="btn secondary" href="{{ url_for('client_page', client_key=client_key) }}">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

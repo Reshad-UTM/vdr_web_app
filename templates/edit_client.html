@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-header glass-panel">
+    <div>
+        <p class="eyebrow">Client Management</p>
+        <h1>Edit Client</h1>
+        <p class="muted">Update client name, Excel template, and logo.</p>
+    </div>
+    <a class="secondary-btn" href="{{ url_for('index') }}">Back</a>
+</section>
+
+<section class="form-card glass-panel">
+    <form method="POST" enctype="multipart/form-data">
+        <div class="form-grid">
+            <label>
+                <span>Client Name</span>
+                <input type="text" name="display" value="{{ client.display }}" required>
+            </label>
+
+            <label>
+                <span>Excel Template</span>
+                <select name="template" required>
+                    <option value="HML_VDR_v2402_A.xlsx" {% if client.template == "HML_VDR_v2402_A.xlsx" %}selected{% endif %}>Hibiscus Template</option>
+                    <option value="Total_VDR_v2402_A.xlsx" {% if client.template == "Total_VDR_v2402_A.xlsx" %}selected{% endif %}>TotalEnergies Template</option>
+                </select>
+            </label>
+
+            <label>
+                <span>Upload / Replace Logo</span>
+                <input type="file" name="logo" accept="image/png,image/jpeg,image/webp">
+            </label>
+
+            {% if client.logo %}
+            <label>
+                <span>Current Logo</span>
+                <div class="client-logo-preview">
+                    <img src="{{ url_for('static', filename='uploads/logos/' ~ client.logo) }}" alt="{{ client.display }} logo">
+                </div>
+            </label>
+
+            <label>
+                <span>Remove Logo</span>
+                <input type="checkbox" name="remove_logo" value="1">
+            </label>
+            {% endif %}
+        </div>
+
+        <div class="form-actions split-actions">
+            <button class="primary-btn" type="submit">Update Client</button>
+            <a class="secondary-btn" href="{{ url_for('index') }}">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

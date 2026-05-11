@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Client Management</p>
+        <h1>Add New Client</h1>
+        <p class="muted">Create a new client profile for VDR workbook generation.</p>
+    </div>
+    <a class="btn secondary" href="{{ url_for('index') }}">Back</a>
+</section>
+
+<section class="card">
+    <form method="POST" enctype="multipart/form-data" class="vessel-form">
+        <div class="form-grid">
+            <label>
+                <span>Client Name</span>
+                <input type="text" name="display" placeholder="Example: SEAH" required>
+            </label>
+
+            <label>
+                <span>Excel Template</span>
+                <select name="template" required>
+                    <option value="">Select template</option>
+                    <option value="HML_VDR_v2402_A.xlsx">Hibiscus Template</option>
+                    <option value="Total_VDR_v2402_A.xlsx">TotalEnergies Template</option>
+                </select>
+            </label>
+            <label>
+                <span>Client Logo</span>
+                <input type="file" name="logo" accept="image/png,image/jpeg,image/webp">
+            </label>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn primary" type="submit">Save Client</button>
+            <a class="btn secondary" href="{{ url_for('index') }}">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header glass-panel">
+    <div>
+        <p class="eyebrow">{{ client.display }}</p>
+        <h1>Add Ship</h1>
+        <p class="muted">Enter the basic vessel and client registration details.</p>
+    </div>
+    <a class="secondary-btn" href="{{ url_for('client_page', client_key=client_key) }}">Back to List</a>
+</div>
+
+<section class="form-card glass-panel">
+    <div class="form-intro">
+        <h3>Vessel Information</h3>
+        <p>All fields are required before generating the VDR workbook.</p>
+    </div>
+
+    <form method="POST">
+        <div class="form-grid">
+            <label>
+                <span>Client ID</span>
+                <input type="text" name="client_id" value="{{ form.get('client_id', '') }}" placeholder="Enter client ID" required>
+            </label>
+
+            <label>
+                <span>Vessel IMO</span>
+                <input type="text" name="vessel_imo" value="{{ form.get('vessel_imo', '') }}" placeholder="Enter IMO number" required>
+            </label>
+
+            <label>
+                <span>Vessel MMSI</span>
+                <input type="text" name="vessel_mmsi" value="{{ form.get('vessel_mmsi', '') }}" placeholder="Enter MMSI number" required>
+            </label>
+
+            <label>
+                <span>Vessel Name</span>
+                <input type="text" name="vessel_name" value="{{ form.get('vessel_name', '') }}" placeholder="Enter vessel name" required>
+            </label>
+
+            <label>
+                <span>Date of Hire</span>
+                <input type="date" name="date_of_hire" value="{{ form.get('date_of_hire', '') }}" required>
+            </label>
+
+            <label>
+                <span>Client Name</span>
+                <input type="text" name="client_name" value="{{ form.get('client_name', client.display) }}" required>
+            </label>
+
+            <label class="full-width">
+                <span>Client Registration</span>
+                <input type="text" name="client_registration" value="{{ form.get('client_registration', '') }}" placeholder="Enter client registration details" required>
+            </label>
+        </div>
+
+        <div class="form-actions">
+            <a class="secondary-btn" href="{{ url_for('client_page', client_key=client_key) }}">Cancel</a>
+            <button class="primary-btn" type="submit">Save Vessel</button>
+        </div>
+    </form>
+</section>
+{% endblock %}

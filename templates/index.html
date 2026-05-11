@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero-card hero-split">
+    <div>
+        <p class="eyebrow">Vessel Data Register</p>
+        <h1>Select Client</h1>
+        <p class="hero-text">Choose a client workspace to manage vessel records, add new ships, and generate editable VDR Excel files from the approved template.</p>
+    </div>
+
+    <div class="hero-metrics">
+        <div>
+            <span>{{ "%02d"|format(clients|length) }}</span>
+            <p>Active Clients</p>
+        </div>
+        <div>
+            <span>06</span>
+            <p>Export Sheets</p>
+        </div>
+    </div>
+</section>
+
+<div style="margin:20px 0; display:flex; justify-content:flex-end;">
+    <a href="{{ url_for('add_client') }}"
+       style="
+            background:#2563eb;
+            color:white;
+            padding:12px 20px;
+            border-radius:12px;
+            text-decoration:none;
+            font-weight:600;
+            box-shadow:0 4px 12px rgba(37,99,235,0.35);
+       ">
+       + Add Client
+    </a>
+</div>
+
+<section class="client-grid">
+    {% for client_key, client in clients.items() %}
+    <div class="client-card premium-card">
+
+        {% if client.logo %}
+        <div class="client-logo-box">
+            <img src="{{ url_for('static', filename='uploads/logos/' ~ client.logo) }}" alt="{{ client.display }} logo">
+        </div>
+        {% else %}
+        <div class="client-avatar {% if client_key == 'totalenergies' %}total{% endif %}">
+            {{ client.display[0]|upper }}
+        </div>
+        {% endif %}
+
+        <span class="client-tag">Client {{ "%02d"|format(loop.index) }}</span>
+        <h3>{{ client.display }}</h3>
+        <p>Manage vessel list and export the {{ client.display }} VDR workbook.</p>
+
+        <div class="card-footer client-card-footer">
+            <a class="mini-link" href="{{ url_for('client_page', client_key=client_key) }}">Open</a>
+            <a class="mini-link" href="{{ url_for('edit_client', client_key=client_key) }}">Edit</a>
+
+            <form method="POST"
+                  action="{{ url_for('delete_client', client_key=client_key) }}"
+                  onsubmit="return confirm('Delete this client? Delete vessels first if this client has records.');">
+                <button class="mini-danger" type="submit">Delete</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</section>
+{% endblock %}

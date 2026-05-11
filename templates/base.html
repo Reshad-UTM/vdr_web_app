@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GDS VDR Management</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand-block">
+                <div class="brand-logo image-logo">
+                <img src="{{ url_for('static', filename='uploads/logos/gds_logo.png') }}" alt="GDS Logo">
+                </div>
+                <div>
+                    <h1>VDR Portal</h1>
+                    <p>Vessel Data Register</p>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="{{ url_for('index') }}" class="nav-link active">
+                    <span class="nav-icon">⌂</span>
+                    <span>Client Selection</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-card">
+                <span>Export Status</span>
+                <strong>Template Locked</strong>
+                <p>GDS Meta protection stays enabled during download.</p>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <span class="topbar-kicker">GDS Operations Console</span>
+                    <h2>VDR Management System</h2>
+                </div>
+                <div class="status-pill">
+                    <span></span>
+                    Online
+                </div>
+            </header>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-stack">
+                        {% for category, message in messages %}
+                            <div class="flash {{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</body>
+</html>
